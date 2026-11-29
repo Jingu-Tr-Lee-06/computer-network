@@ -19,6 +19,8 @@ import { ch17Package } from './ch17';
 import { ch18Package } from './ch18';
 import { ch19Package } from './ch19';
 import { ch20Package } from './ch20';
+import { ch21Package } from './ch21';
+import { ch22Package } from './ch22';
 
 export const CHAPTER_PACKAGES: Record<string, ChapterPackage> = {
   ch1: ch01Package,
@@ -41,4 +43,6 @@ export const CHAPTER_PACKAGES: Record<string, ChapterPackage> = {
   ch18: ch18Package,
   ch19: ch19Package,
   ch20: ch20Package,
+  ch21: ch21Package,
+  ch22: ch22Package,
 };
