@@ -1,15 +1,25 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useMemo } from 'react';
-import { BookOpen, Calculator, CheckCircle2, HelpCircle, Cpu } from 'lucide-react';
+import {
+  BookOpen,
+  Calculator,
+  CheckCircle2,
+  HelpCircle,
+  Cpu,
+  Sliders,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
 import { ChapterPackage, SectionModule, TopicLabProps } from '@/content/types';
+import { CHAPTER_GUIDES, ChapterGuide } from '@/data/chapterGuides';
+import SimulationRegistry from '@/components/simulations/SimulationRegistry';
 
 interface TextbookViewerProps {
   pkg: ChapterPackage;
   labProps: TopicLabProps;
 }
 
-// '10.4.2', '10.1 ~ 10.2', '14.1.2 & 14.3.6' 등에서 선행 절 번호 배열([10, 4, 2]) 추출
 function parseSectionNumbers(sec: SectionModule): number[] {
   const source = sec.sectionNum || sec.id;
   const firstToken = source.split(/[~&,]/)[0].trim();
@@ -20,7 +30,6 @@ function parseSectionNumbers(sec: SectionModule): number[] {
   return nums.length > 0 ? nums : [Number.MAX_SAFE_INTEGER];
 }
 
-// 자연수 버전 비교 (예: 10.2 < 10.4 < 10.4.2 < 10.10)
 function compareSectionsAsc(a: SectionModule, b: SectionModule): number {
   const numsA = parseSectionNumbers(a);
   const numsB = parseSectionNumbers(b);
@@ -37,8 +46,8 @@ function compareSectionsAsc(a: SectionModule, b: SectionModule): number {
 export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
   const [activeSecIdx, setActiveSecIdx] = useState(0);
   const [openSolutions, setOpenSolutions] = useState<Record<string, boolean>>({});
+  const [showLabGuide, setShowLabGuide] = useState(true);
 
-  // 소챕터 항상 오름차순 정렬 보장
   const sortedSections = useMemo(
     () => [...pkg.sections].sort(compareSectionsAsc),
     [pkg.sections]
@@ -47,6 +56,12 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
   const section = sortedSections[activeSecIdx] || sortedSections[0];
   const LabComp = section.LabComponent;
 
+  // 소챕터 전용 가이드 우선 매칭 -> 없으면 챕터 대표 가이드 사용
+  const guide: ChapterGuide | undefined =
+    (section as SectionModule & { labGuide?: ChapterGuide }).labGuide ||
+    CHAPTER_GUIDES[`${pkg.id}_${section.id}`] ||
+    CHAPTER_GUIDES[pkg.id];
+
   const toggleSol = (key: string) => {
     setOpenSolutions((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -54,7 +69,7 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-white overflow-hidden">
       {/* 상단 세부 절(Section) 서브 내비게이션 바 */}
-      <div className="border-b border-neutral-200 bg-[#FCFCFD] px-6 py-2 flex items-center gap-2 overflow-x-auto shrink-0">
+      <div className="border-b border-neutral-200 bg-[#FCFCFD] px-3 sm:px-6 py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto shrink-0">
         <span className="text-[10px] font-mono text-neutral-400 uppercase mr-1 shrink-0">
           SECTIONS:
         </span>
@@ -76,9 +91,9 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
         })}
       </div>
 
-      {/* 본문 스크롤 영역 */}
+      {/* 본문 + 인라인 시뮬레이션 통합 스크롤 영역 */}
       <div className="flex-1 overflow-y-auto">
-        <div className="max-w-4xl mx-auto px-6 py-8 space-y-8 text-neutral-900">
+        <div className="max-w-4xl mx-auto px-4 py-5 sm:px-6 sm:py-8 space-y-6 sm:space-y-8 text-neutral-900">
           <header className="border-b border-neutral-200 pb-5">
             <div className="flex items-center gap-2 text-xs font-mono text-neutral-500 mb-2">
               <BookOpen className="w-3.5 h-3.5 text-neutral-900" />
@@ -86,7 +101,7 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
               <span>/</span>
               <span className="text-blue-600 font-bold">SECTION {section.sectionNum}</span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-neutral-950">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight leading-snug text-neutral-950">
               {section.sectionNum} {section.title}
             </h1>
             <p className="text-sm text-neutral-600 mt-2 leading-relaxed">{section.lead}</p>
@@ -158,18 +173,102 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
             ))}
           </div>
 
-          {/* 2. 해당 절 전용 인터랙티브 실습 캔버스 */}
-          {LabComp && (
-            <section className="pt-4 border-t border-neutral-200 space-y-3">
+          {/* 2. 해당 소챕터 전용 실습 안내 + 시뮬레이터 */}
+          <section className="pt-4 border-t border-neutral-200 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-mono font-bold text-blue-600">
                 <Cpu className="w-4 h-4" />
-                <span>INTERACTIVE SIMULATION LAB // 직접 조작하며 원리 검증하기</span>
+                <span>INTERACTIVE SIMULATION LAB // {section.sectionNum} 실시간 실습</span>
               </div>
-              <div className="p-4 canvas-dot-grid border border-neutral-300">
+
+              {guide && (
+                <button
+                  onClick={() => setShowLabGuide((v) => !v)}
+                  className="px-2.5 py-1 text-[11px] font-mono border border-blue-200 bg-blue-50/60 text-blue-900 hover:border-blue-600 flex items-center gap-1 transition-colors"
+                >
+                  <Sliders className="w-3 h-3" />
+                  <span>{showLabGuide ? '실습 안내 접기' : '실습 활용 가이드 보기'}</span>
+                  {showLabGuide ? (
+                    <ChevronUp className="w-3 h-3" />
+                  ) : (
+                    <ChevronDown className="w-3 h-3" />
+                  )}
+                </button>
+              )}
+            </div>
+
+            {guide && showLabGuide && (
+              <div className="border border-blue-200 bg-blue-50/30 p-3.5 sm:p-4 text-xs space-y-3 leading-relaxed">
+                <div className="text-neutral-900 font-medium break-keep">
+                  <span className="font-mono font-bold text-blue-700 mr-1.5">[실험 목표]</span>
+                  {guide.summary}
+                </div>
+
+                {guide.controls && guide.controls.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {guide.controls.map((ctrl, idx) => (
+                      <div key={idx} className="bg-white border border-blue-100 p-2.5">
+                        <div className="font-mono font-bold text-[11px] text-neutral-900">
+                          • {ctrl.name}
+                        </div>
+                        <div className="text-neutral-600 text-[11px] mt-0.5 break-keep">
+                          {ctrl.desc}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="space-y-1 pl-3 border-l-2 border-blue-400 text-neutral-800">
+                  <div className="font-mono font-bold text-[11px] text-blue-900">
+                    추천 실습 순서 (STEP-BY-STEP)
+                  </div>
+                  {guide.howTo.map((stepTip, idx) => (
+                    <div key={idx} className="break-keep">
+                      <strong className="font-mono text-blue-700 mr-1">{idx + 1}.</strong>
+                      {stepTip}
+                    </div>
+                  ))}
+                </div>
+
+                {guide.observation && guide.observation.length > 0 && (
+                  <div className="bg-emerald-50/60 border border-emerald-200 p-2.5 text-neutral-800 space-y-1">
+                    <div className="font-mono font-bold text-[11px] text-emerald-800">
+                      관찰 및 결과 해석 포인트
+                    </div>
+                    {guide.observation.map((obs, idx) => (
+                      <div key={idx} className="break-keep">
+                        • {obs}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-blue-200/70 text-blue-950 font-medium break-keep">
+                  <span className="font-mono font-bold text-blue-700 mr-1.5">[핵심 요약]</span>
+                  {guide.takeaway}
+                </div>
+              </div>
+            )}
+
+            {LabComp ? (
+              <div className="p-2.5 sm:p-4 canvas-dot-grid border border-neutral-300 overflow-x-auto -mx-1 sm:mx-0">
                 <LabComp {...labProps} />
               </div>
-            </section>
-          )}
+            ) : (
+              <div className="p-2.5 sm:p-4 canvas-dot-grid border border-neutral-300 overflow-x-auto -mx-1 sm:mx-0">
+                <SimulationRegistry
+                  {...({
+                    chapter: { id: pkg.id },
+                    step: labProps.step,
+                    setStep: labProps.setStep,
+                    isPlaying: labProps.isPlaying,
+                    setIsPlaying: labProps.setIsPlaying,
+                  } as any)}
+                />
+              </div>
+            )}
+          </section>
 
           {/* 3. 교재 예제 */}
           {section.examples && section.examples.length > 0 && (

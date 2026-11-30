@@ -21,6 +21,16 @@ import { ch19Package } from './ch19';
 import { ch20Package } from './ch20';
 import { ch21Package } from './ch21';
 import { ch22Package } from './ch22';
+import { ch23Package } from './ch23';
+import { ch24Package } from './ch24';
+import { ch25Package } from './ch25';
+import { ch26Package } from './ch26';
+import { ch27Package } from './ch27';
+import { ch28Package } from './ch28';
+import { ch29Package } from './ch29';
+import { ch30Package } from './ch30';
+import { ch31Package } from './ch31';
+import { ch32Package } from './ch32';
 
 export const CHAPTER_PACKAGES: Record<string, ChapterPackage> = {
   ch1: ch01Package,
@@ -45,4 +55,14 @@ export const CHAPTER_PACKAGES: Record<string, ChapterPackage> = {
   ch20: ch20Package,
   ch21: ch21Package,
   ch22: ch22Package,
+  ch23: ch23Package,
+  ch24: ch24Package,
+  ch25: ch25Package,
+  ch26: ch26Package,
+  ch27: ch27Package,
+  ch28: ch28Package,
+  ch29: ch29Package,
+  ch30: ch30Package,
+  ch31: ch31Package,
+  ch32: ch32Package,
 };

@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChapterGuide } from '@/data/chapterGuides';
 
 export interface TopicLabProps {
   step: number;
@@ -42,6 +43,7 @@ export interface SectionModule {
   problems?: PracticeProblem[];
   keyTerms?: { term: string; def: string }[];
   LabComponent?: React.ComponentType<TopicLabProps>;
+  labGuide?: ChapterGuide;    // 소챕터별 1:1 매칭 실습 가이드
 }
 
 export interface ChapterPackage {

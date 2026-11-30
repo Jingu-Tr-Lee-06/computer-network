@@ -1,4 +1,4 @@
-export interface ChapterItem {
+﻿export interface ChapterItem {
   id: string;
   num: string;
   title: string;
@@ -63,8 +63,7 @@ export const CURRICULUM: PartGroup[] = [
     title: '전송 계층 (Transport Layer)',
     chapters: [
       { id: 'ch23', num: 'Ch.23', title: '전송층 소개 & UDP 의사헤더 체크섬', tag: 'UDP/Ports' },
-      { id: 'ch24_fsm', num: 'Ch.24', title: 'TCP 3-Way Handshake 상태 머신', tag: 'TCP FSM' },
-      { id: 'ch24_cc', num: 'Ch.24', title: 'TCP 혼잡 제어 (cwnd) 시뮬레이터', tag: 'Congestion' },
+      { id: 'ch24', num: 'Ch.24', title: '전송층 프로토콜 (UDP · TCP · SCTP)', tag: 'UDP/TCP/SCTP' },
     ],
   },
   {
@@ -72,8 +71,8 @@ export const CURRICULUM: PartGroup[] = [
     title: '응용 계층 (Application Layer)',
     chapters: [
       { id: 'ch25', num: 'Ch.25', title: '소켓 API (반복적 vs 병행 서버)', tag: 'Sockets' },
-      { id: 'ch26_dns', num: 'Ch.26', title: 'DNS 반복/재귀 질의 & 캐싱', tag: 'DNS' },
-      { id: 'ch26_http', num: 'Ch.27', title: 'HTTP 비지속/지속 연결 & SNMP OID', tag: 'HTTP/SNMP' },
+      { id: 'ch26', num: 'Ch.26', title: '표준 클라이언트-서버 프로토콜 (HTTP · FTP · E-mail · DNS)', tag: 'HTTP/DNS' },
+      { id: 'ch27', num: 'Ch.27', title: '네트워크 관리 (SNMP · SMI · MIB)', tag: 'SNMP' },
       { id: 'ch28', num: 'Ch.28', title: '허프만 트리 & 스트리밍 지터 버퍼', tag: 'Multimedia' },
       { id: 'ch29', num: 'Ch.29', title: 'P2P Chord DHT 링 라우팅', tag: 'P2P' },
     ],
@@ -88,3 +87,5 @@ export const CURRICULUM: PartGroup[] = [
     ],
   },
 ];
+
+
