@@ -4,8 +4,11 @@ import { BookOpen, Cpu, Layers, Terminal } from 'lucide-react';
 import { SUBJECTS } from '@/data/subjects';
 import GlobalCanvasHeader from '@/components/layout/GlobalCanvasHeader';
 
+// 전용 페이지가 생성된 과목('network', 'data-structure')은 동적 정적 생성에서 제외
+const DEDICATED_SUBJECT_IDS = new Set(['network', 'data-structure']);
+
 export function generateStaticParams() {
-  return SUBJECTS.filter((s) => s.id !== 'network').map((s) => ({
+  return SUBJECTS.filter((s) => !DEDICATED_SUBJECT_IDS.has(s.id)).map((s) => ({
     subjectId: s.id,
   }));
 }
@@ -48,7 +51,7 @@ async function SubjectContent({ params }: { params: Promise<{ subjectId: string 
               }`}
             >
               <span className={idx === 0 ? 'text-neutral-300' : 'text-neutral-400'}>
-                0{idx + 1}
+                {String(idx + 1).padStart(2, '0')}
               </span>
               <span className="truncate">{topic}</span>
             </div>
@@ -75,7 +78,7 @@ async function SubjectContent({ params }: { params: Promise<{ subjectId: string 
                 <span>SUBJECT ARCHIVE // {subject.code}</span>
               </div>
               <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#111111]">
-                {subject.title} 서브노트 & 시뮬레이션
+                {subject.title} 서브노트 &amp; 시뮬레이션
               </h1>
               <p className="text-sm text-neutral-600 leading-relaxed break-keep">
                 {subject.description}
@@ -97,7 +100,7 @@ async function SubjectContent({ params }: { params: Promise<{ subjectId: string 
                 >
                   <div className="flex items-center gap-3">
                     <span className="px-2 py-0.5 text-xs font-mono bg-[#111111] text-white">
-                      UNIT 0{idx + 1}
+                      UNIT {String(idx + 1).padStart(2, '0')}
                     </span>
                     <span className="text-sm font-bold text-[#111111]">{topic}</span>
                   </div>
@@ -113,14 +116,14 @@ async function SubjectContent({ params }: { params: Promise<{ subjectId: string 
             <div className="flex items-center gap-2.5 text-xs font-mono">
               <Cpu className="w-4 h-4 text-[#111111] shrink-0" />
               <span>
-                완성된 32개 챕터 교과서 + 실시간 시뮬레이터 표준 모델은 네트워크 랩에서 바로 확인할 수 있습니다.
+                현재 12개 전 과목 커리큘럼이 순차 업데이트 중입니다. 상단 내비게이션 또는 메인 허브에서 학습 가능한 과목을 바로 선택할 수 있습니다.
               </span>
             </div>
             <Link
-              href="/subjects/network"
+              href="/"
               className="px-4 py-2 text-xs font-mono font-bold bg-[#111111] text-white hover:bg-neutral-800 transition-colors shrink-0 text-center"
             >
-              네트워크 32강 열기 →
+              전체 12과목 보기 →
             </Link>
           </div>
         </div>

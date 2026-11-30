@@ -10,6 +10,8 @@ import {
   Sliders,
   ChevronDown,
   ChevronUp,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { ChapterPackage, SectionModule, TopicLabProps } from '@/content/types';
 import { CHAPTER_GUIDES, ChapterGuide } from '@/data/chapterGuides';
@@ -47,6 +49,7 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
   const [activeSecIdx, setActiveSecIdx] = useState(0);
   const [openSolutions, setOpenSolutions] = useState<Record<string, boolean>>({});
   const [showLabGuide, setShowLabGuide] = useState(true);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const sortedSections = useMemo(
     () => [...pkg.sections].sort(compareSectionsAsc),
@@ -56,7 +59,6 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
   const section = sortedSections[activeSecIdx] || sortedSections[0];
   const LabComp = section.LabComponent;
 
-  // 소챕터 전용 가이드 우선 매칭 -> 없으면 챕터 대표 가이드 사용
   const guide: ChapterGuide | undefined =
     (section as SectionModule & { labGuide?: ChapterGuide }).labGuide ||
     CHAPTER_GUIDES[`${pkg.id}_${section.id}`] ||
@@ -64,6 +66,12 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
 
   const toggleSol = (key: string) => {
     setOpenSolutions((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleCopyCode = (key: string, text: string) => {
+    navigator.clipboard?.writeText(text);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 1500);
   };
 
   return (
@@ -109,68 +117,109 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
 
           {/* 1. 세부 항(Subsections) 교과서 본문 */}
           <div className="space-y-8">
-            {section.subsections.map((sub) => (
-              <section key={sub.subNum} className="space-y-3">
-                <h2 className="text-base font-bold text-neutral-900 border-l-2 border-neutral-900 pl-3">
-                  {sub.subNum} {sub.title}
-                </h2>
+            {section.subsections.map((sub) => {
+              const isMultilineCode = sub.formula?.includes('\n');
+              return (
+                <section key={sub.subNum} className="space-y-3">
+                  <h2 className="text-base font-bold text-neutral-900 border-l-2 border-neutral-900 pl-3">
+                    {sub.subNum} {sub.title}
+                  </h2>
 
-                {sub.paragraphs.map((p, idx) => (
-                  <p key={idx} className="text-sm text-neutral-700 leading-7">
-                    {p}
-                  </p>
-                ))}
+                  {sub.paragraphs.map((p, idx) => (
+                    <p key={idx} className="text-sm text-neutral-700 leading-7">
+                      {p}
+                    </p>
+                  ))}
 
-                {sub.bullets && (
-                  <ul className="space-y-2 pt-1">
-                    {sub.bullets.map((b, idx) => (
-                      <li key={idx} className="text-sm text-neutral-700 leading-relaxed flex items-start gap-2.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 shrink-0 mt-2.5" />
-                        <span>
-                          <strong className="text-neutral-950 font-semibold">{b.label}:</strong> {b.text}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                  {sub.bullets && (
+                    <ul className="space-y-2 pt-1">
+                      {sub.bullets.map((b, idx) => (
+                        <li key={idx} className="text-sm text-neutral-700 leading-relaxed flex items-start gap-2.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 shrink-0 mt-2.5" />
+                          <span>
+                            <strong className="text-neutral-950 font-semibold">{b.label}:</strong> {b.text}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
 
-                {sub.table && (
-                  <div className="overflow-x-auto border border-neutral-200 my-3">
-                    <table className="w-full text-left text-xs border-collapse">
-                      <thead>
-                        <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 font-mono">
-                          {sub.table.headers.map((h, i) => (
-                            <th key={i} className="py-2 px-3 font-semibold">{h}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-neutral-100">
-                        {sub.table.rows.map((row, rIdx) => (
-                          <tr key={rIdx} className="hover:bg-neutral-50/50">
-                            {row.map((cell, cIdx) => (
-                              <td
-                                key={cIdx}
-                                className={`py-2 px-3 leading-relaxed ${
-                                  cIdx === 0 ? 'font-semibold text-neutral-900' : 'text-neutral-700'
-                                }`}
-                              >
-                                {cell}
-                              </td>
+                  {sub.table && (
+                    <div className="overflow-x-auto border border-neutral-200 my-3">
+                      <table className="w-full text-left text-xs border-collapse">
+                        <thead>
+                          <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 font-mono">
+                            {sub.table.headers.map((h, i) => (
+                              <th key={i} className="py-2 px-3 font-semibold">{h}</th>
                             ))}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                        </thead>
+                        <tbody className="divide-y divide-neutral-100">
+                          {sub.table.rows.map((row, rIdx) => (
+                            <tr key={rIdx} className="hover:bg-neutral-50/50">
+                              {row.map((cell, cIdx) => (
+                                <td
+                                  key={cIdx}
+                                  className={`py-2 px-3 leading-relaxed ${
+                                    cIdx === 0 ? 'font-semibold text-neutral-900' : 'text-neutral-700'
+                                  }`}
+                                >
+                                  {cell}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
 
-                {sub.formula && (
-                  <div className="p-3.5 border border-blue-200 bg-blue-50/40 font-mono text-xs text-blue-950 font-semibold">
-                    {sub.formula}
-                  </div>
-                )}
-              </section>
-            ))}
+                  {sub.formula && (
+                    <div
+                      className={`border overflow-hidden ${
+                        isMultilineCode
+                          ? 'border-neutral-300 bg-[#F8FAFC]'
+                          : 'border-blue-200 bg-blue-50/40'
+                      }`}
+                    >
+                      {isMultilineCode && (
+                        <div className="px-3.5 py-1.5 border-b border-neutral-200 bg-neutral-100 flex items-center justify-between text-[11px] font-mono text-neutral-600">
+                          <span className="font-bold text-neutral-900">
+                            C SOURCE CODE // {sub.subNum}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyCode(sub.subNum, sub.formula!)}
+                            className="px-2 py-0.5 border border-neutral-300 bg-white hover:border-neutral-900 text-[10px] font-semibold flex items-center gap-1 transition-colors"
+                          >
+                            {copiedKey === sub.subNum ? (
+                              <>
+                                <Check className="w-3 h-3 text-emerald-600" />
+                                <span className="text-emerald-700">COPIED</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" />
+                                <span>COPY</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
+                      <pre
+                        className={`p-3.5 sm:p-4 font-mono text-xs sm:text-[13px] leading-relaxed whitespace-pre overflow-x-auto ${
+                          isMultilineCode
+                            ? 'text-neutral-900 font-normal'
+                            : 'text-blue-950 font-semibold'
+                        }`}
+                      >
+                        <code>{sub.formula}</code>
+                      </pre>
+                    </div>
+                  )}
+                </section>
+              );
+            })}
           </div>
 
           {/* 2. 해당 소챕터 전용 실습 안내 + 시뮬레이터 */}
@@ -209,7 +258,7 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
                     {guide.controls.map((ctrl, idx) => (
                       <div key={idx} className="bg-white border border-blue-100 p-2.5">
                         <div className="font-mono font-bold text-[11px] text-neutral-900">
-                          • {ctrl.name}
+                          - {ctrl.name}
                         </div>
                         <div className="text-neutral-600 text-[11px] mt-0.5 break-keep">
                           {ctrl.desc}
@@ -238,7 +287,7 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
                     </div>
                     {guide.observation.map((obs, idx) => (
                       <div key={idx} className="break-keep">
-                        • {obs}
+                        - {obs}
                       </div>
                     ))}
                   </div>
@@ -280,7 +329,7 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
               {section.examples.map((ex, idx) => (
                 <div key={idx} className="border border-neutral-200 bg-[#FCFCFD] p-4 space-y-2.5">
                   <div className="text-xs font-mono font-bold text-blue-700">{ex.title}</div>
-                  <p className="text-sm font-medium text-neutral-900">{ex.problem}</p>
+                  <p className="text-sm font-medium text-neutral-900 whitespace-pre-line">{ex.problem}</p>
                   <div className="pl-3 border-l-2 border-neutral-300 space-y-1 text-xs text-neutral-700">
                     {ex.solutionSteps.map((st, sIdx) => (
                       <div key={sIdx}>• {st}</div>
@@ -306,7 +355,7 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
                 const isOpen = !!openSolutions[prob.code];
                 return (
                   <div key={prob.code} className="border border-neutral-200 p-4 space-y-2">
-                    <div className="text-sm text-neutral-900">
+                    <div className="text-sm text-neutral-900 whitespace-pre-line">
                       <span className="font-mono font-bold text-blue-600 mr-2">[{prob.code}]</span>
                       {prob.question}
                     </div>
@@ -317,7 +366,7 @@ export default function TextbookViewer({ pkg, labProps }: TextbookViewerProps) {
                       {isOpen ? '해설 숨기기' : '정답 및 해설 보기'}
                     </button>
                     {isOpen && (
-                      <div className="p-3 bg-blue-50/40 border border-blue-200 text-xs text-blue-950 leading-relaxed">
+                      <div className="p-3 bg-blue-50/40 border border-blue-200 text-xs text-blue-950 leading-relaxed whitespace-pre-line">
                         {prob.solution}
                       </div>
                     )}
