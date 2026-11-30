@@ -15,10 +15,10 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://informatics-study.vercel.app"),
   title: "정보 임용 연구소",
-  description: "정보 임용 준비를 위한 웹 서브노트 및 네트워크 실시간 시뮬레이션 랩",
+  description: "정보 임용 준비를 위한 웹 서브노트",
   openGraph: {
     title: "정보 임용 연구소",
-    description: "정보 임용 준비를 위한 웹 서브노트 및 네트워크 실시간 시뮬레이션 랩",
+    description: "정보 임용 준비를 위한 웹 서브노트",
     url: "https://informatics-study.vercel.app",
     siteName: "정보 임용 연구소",
     locale: "ko_KR",
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary",
     title: "정보 임용 연구소",
-    description: "정보 임용 준비를 위한 웹 서브노트 및 네트워크 실시간 시뮬레이션 랩",
+    description: "정보 임용 준비를 위한 웹 서브노트",
   },
 };
 
