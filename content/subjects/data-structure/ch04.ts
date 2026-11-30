@@ -1,6 +1,6 @@
 import { ChapterPackage } from '@/content/types';
 import DsBracketStackLab from '@/components/simulations/ds/DsBracketStackLab';
-import DsStackLab from '@/components/simulations/ds/DsStackLab';
+import DsStackAndMazeLab from '@/components/simulations/ds/DsStackAndMazeLab';
 
 export const dsCh04: ChapterPackage = {
   id: 'ds_ch4',
@@ -8,7 +8,7 @@ export const dsCh04: ChapterPackage = {
   partTitle: '선형 자료구조 (4~7장)',
   num: 'Ch.04',
   title: '스택 (Stack)',
-  intro: '후입선출(LIFO) 방식으로 동작하는 스택의 동적 배열 C 언어 구현(init_stack, push, pop)과 괄호 검사, 후위 표기식 변환·계산 전체 코드를 학습합니다.',
+  intro: '후입선출(LIFO) 방식으로 동작하는 스택의 동적 배열 C 언어 구현(init_stack, push, pop)과 괄호 검사, 후위 표기식 변환·계산, 미로 탐색 전체 코드를 학습합니다.',
   sections: [
     {
       id: '4.1',
@@ -129,7 +129,7 @@ element pop(StackType *s) {
       id: '4.2',
       sectionNum: '4.2',
       title: '스택의 응용: 후위 표기식 변환·계산 및 미로 탐색',
-      lead: '중위 표기식을 후위 표기식으로 변환하는 infix_to_postfix 함수와 후위 표기식을 계산하는 eval 함수의 C 언어 전체 코드를 학습합니다.',
+      lead: '중위 표기식을 후위 표기식으로 변환하는 infix_to_postfix, 후위 표기식을 계산하는 eval, 그리고 스택 기반 미로 탐색(maze_search) C 언어 전체 코드를 학습합니다.',
       subsections: [
         {
           subNum: '4.2.1',
@@ -203,20 +203,63 @@ int eval(char exp[]) {
     return pop(&s);
 }`,
         },
+        {
+          subNum: '4.2.2',
+          title: '스택 기반 미로 탐색 (Maze Search) C 언어 전체 구현',
+          paragraphs: [
+            '현재 위치(here)에서 상·하·좌·우 4방향을 검사하여 벽(1)도 아니고 이미 방문한 위치(.)도 아닌 갈 수 있는 좌표를 모두 스택에 push_loc()한 뒤, 스택에서 좌표를 pop()하여 다음 위치로 이동합니다.',
+          ],
+          formula: `#define MAZE_SIZE 6
+typedef struct { short r; short c; } element;
+
+char maze[MAZE_SIZE][MAZE_SIZE] = {
+    {'1','1','1','1','1','1'},
+    {'e','0','1','0','0','1'},
+    {'1','0','0','0','1','1'},
+    {'1','0','1','0','1','1'},
+    {'1','0','1','0','0','x'},
+    {'1','1','1','1','1','1'},
+};
+
+void push_loc(StackType *s, int r, int c) {
+    if (r < 0 || c < 0 || r >= MAZE_SIZE || c >= MAZE_SIZE) return;
+    if (maze[r][c] != '1' && maze[r][c] != '.') {
+        element tmp = { r, c };
+        push(s, tmp);
+    }
+}
+
+void maze_search(void) {
+    StackType s;
+    element here = { 1, 0 };
+    init_stack(&s);
+    while (maze[here.r][here.c] != 'x') {
+        int r = here.r, c = here.c;
+        maze[r][c] = '.';               // 방문 표시
+        push_loc(&s, r - 1, c);         // 상
+        push_loc(&s, r + 1, c);         // 하
+        push_loc(&s, r, c - 1);         // 좌
+        push_loc(&s, r, c + 1);         // 우
+        if (is_empty(&s)) { printf("실패\\n"); return; }
+        here = pop(&s);
+    }
+    printf("성공\\n");
+}`,
+        },
       ],
-      LabComponent: DsStackLab,
+      LabComponent: DsStackAndMazeLab,
       labGuide: {
-        summary: '중위 표기식을 입력해 infix_to_postfix 함수의 토큰별 스택 변화와 출력 버퍼 과정을 추적합니다.',
+        summary: '중위 표기식 변환기와 스택 기반 미로 탐색(Maze Search) 시뮬레이터를 전환하며 스택의 두 가지 대표 응용을 실습합니다.',
         controls: [
-          { name: 'INFIX 수식 입력창', desc: '괄호와 사칙연산자가 포함된 중위 표기식을 입력합니다.' },
+          { name: '후위 표기식 / 미로 탐색 탭', desc: '두 가지 스택 응용 시뮬레이터를 전환합니다.' },
         ],
         howTo: [
-          'A+B*(C-D)/E 수식에서 "-"가 먼저 출력되고 이어서 "*", "/" 순으로 출력되는 과정을 표에서 확인하세요.',
+          '미로 탐색 탭에서 다음 이동(STEP) 버튼을 반복 클릭해 막다른 길에서 스택에 저장된 갈림길 좌표로 백트래킹하는 과정을 확인하세요.',
         ],
         observation: [
-          'prec(ch) <= prec(peek(&s)) 조건 덕분에 같은 우선순위 연산자(*와 /, +와 -)도 좌결합 순서대로 먼저 Pop됩니다.',
+          '스택을 이용한 미로 탐색은 깊이 우선 탐색(DFS)과 동일한 원리로 동작하며, 출구 x를 만나거나 스택이 공백이 될 때까지 반복합니다.',
         ],
-        takeaway: 'eval() 함수에서 op2 = pop(&s)를 먼저 받고 op1 = pop(&s)를 두 번째로 받는 것이 시험 코드 빈칸 문제의 핵심 포인트입니다.',
+        takeaway: 'eval() 함수에서는 op2 = pop(&s)를 먼저 받고, 미로 탐색에서는 방문한 칸을 "."으로 표시해 무한 루프를 방지합니다.',
       },
       examples: [
         {

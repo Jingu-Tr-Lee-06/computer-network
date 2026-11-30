@@ -8,7 +8,7 @@ export const dsCh03: ChapterPackage = {
   partTitle: '기초 개념과 순환 · 배열 (1~3장)',
   num: 'Ch.03',
   title: '배열, 구조체, 포인터',
-  intro: '배열을 이용한 다항식 덧셈(2가지 표현법)과 희소 행렬 전치(matrix_transpose) C 언어 구현, 그리고 구조체 포인터와 동적 메모리 할당(malloc/free)을 학습합니다.',
+  intro: '배열을 이용한 다항식 덧셈(2가지 표현법 전체 구현)과 희소 행렬 전치(matrix_transpose) C 언어 구현, 그리고 구조체 포인터와 동적 메모리 할당(malloc/free)을 학습합니다.',
   sections: [
     {
       id: '3.1',
@@ -18,25 +18,76 @@ export const dsCh03: ChapterPackage = {
       subsections: [
         {
           subNum: '3.1.1',
-          title: '다항식 표현 1 (모든 차수 계수 저장) & 표현 2 (0이 아닌 항만 저장) C 코드',
+          title: '다항식 표현 1 (poly_add1) & 표현 2 (poly_add2) C 언어 전체 구현',
           paragraphs: [
             '방법 1은 최고차항(degree)과 계수 배열 coef[MAX_DEGREE]를 사용하며, 방법 2는 전역 배열 terms[]에 (coef, expon) 쌍만 저장하고 시작·끝 인덱스(As, Ae, Bs, Be)를 투 포인터로 비교하며 덧셈합니다.',
           ],
-          formula: `// [방법 1] 모든 차수 계수 저장 구조체
+          table: {
+            headers: ['구분', '방법 1: 모든 차수 계수 저장', '방법 2: 0이 아닌 항만 (계수, 지수) 저장'],
+            rows: [
+              ['필요 메모리', '최고차항 차수(degree) + 1', '0이 아닌 항의 개수(terms) × 2'],
+              ['유리한 경우', '대부분의 계수가 0이 아닌 밀집 다항식', '10x¹⁰⁰⁰ + 1 같은 희소 다항식'],
+              ['덧셈 연산', '같은 인덱스끼리 바로 덧셈 (구현 간단)', '지수를 비교하며 병합(Merge) 과정 필요'],
+            ],
+          },
+          formula: `// [방법 1] 모든 차수 계수 저장 및 다항식 덧셈 poly_add1
 #define MAX_DEGREE 101
 typedef struct {
-    int degree;                 // 다항식의 최고 차수
-    float coef[MAX_DEGREE];     // 각 차수에 대한 계수
+    int degree;
+    float coef[MAX_DEGREE];
 } polynomial;
 
-// [방법 2] 0이 아닌 항 (계수, 지수)만 저장하는 구조체
+polynomial poly_add1(polynomial A, polynomial B) {
+    polynomial C;
+    int Apos = 0, Bpos = 0, Cpos = 0;
+    int degree_a = A.degree, degree_b = B.degree;
+    C.degree = (A.degree > B.degree) ? A.degree : B.degree;
+
+    while (Apos <= A.degree && Bpos <= B.degree) {
+        if (degree_a > degree_b) {
+            C.coef[Cpos++] = A.coef[Apos++];
+            degree_a--;
+        } else if (degree_a == degree_b) {
+            C.coef[Cpos++] = A.coef[Apos++] + B.coef[Bpos++];
+            degree_a--; degree_b--;
+        } else {
+            C.coef[Cpos++] = B.coef[Bpos++];
+            degree_b--;
+        }
+    }
+    return C;
+}
+
+// [방법 2] 0이 아닌 항 (coef, expon)만 저장 및 투 포인터 덧셈 poly_add2
 #define MAX_TERMS 101
-typedef struct {
-    float coef;
-    int expon;
-} term;
+typedef struct { float coef; int expon; } term;
 term terms[MAX_TERMS];
-int avail = 0;                  // 현재 비어 있는 첫 번째 인덱스`,
+int avail = 0;
+
+void attach(float coef, int expon) {
+    if (avail >= MAX_TERMS) { fprintf(stderr, "항의 개수가 너무 많음\\n"); exit(1); }
+    terms[avail].coef = coef;
+    terms[avail++].expon = expon;
+}
+
+void poly_add2(int As, int Ae, int Bs, int Be, int *Cs, int *Ce) {
+    float tempcoef;
+    *Cs = avail;
+    while (As <= Ae && Bs <= Be) {
+        if (terms[As].expon > terms[Bs].expon) {
+            attach(terms[As].coef, terms[As].expon); As++;
+        } else if (terms[As].expon == terms[Bs].expon) {
+            tempcoef = terms[As].coef + terms[Bs].coef;
+            if (tempcoef != 0) attach(tempcoef, terms[As].expon);
+            As++; Bs++;
+        } else {
+            attach(terms[Bs].coef, terms[Bs].expon); Bs++;
+        }
+    }
+    for (; As <= Ae; As++) attach(terms[As].coef, terms[As].expon);
+    for (; Bs <= Be; Bs++) attach(terms[Bs].coef, terms[Bs].expon);
+    *Ce = avail - 1;
+}`,
         },
         {
           subNum: '3.1.2',
@@ -184,7 +235,7 @@ int main(void) {
         {
           code: 'DS-3.2',
           question: '동적 할당된 메모리 공간을 free(p)로 해제한 뒤에도 포인터 p가 여전히 해제된 옛 주소를 가리키고 있어 발생할 수 있는 버그 명칭과 해결 방법을 쓰시오.',
-          solution: '허상 포인터(Dangling Pointer) 문제입니다. free(p) 호출 직후 반드시 p = NULL; 을 대입해야 합니다.',
+          solution: '허상 포인터(Dangling Pointer) 문제입니다. free(p) 호출 직후 반드시 p = NULL; 을 대입하여 잘못된 메모리 역참조를 방지해야 합니다.',
         },
       ],
     },

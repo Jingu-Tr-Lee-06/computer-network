@@ -8,7 +8,7 @@ export const dsCh11: ChapterPackage = {
   partTitle: '그래프 · 정렬 · 탐색 (10~13장)',
   num: 'Ch.11',
   title: '그래프 II (MST · 최단 경로 · 위상 정렬)',
-  intro: '가중치 그래프에서 모든 정점을 최소 비용으로 연결하는 Kruskal 및 Prim 알고리즘(MST), 최단 경로를 구하는 Dijkstra와 Floyd 알고리즘, 그리고 DAG의 위상 정렬 전체 C 코드를 학습합니다.',
+  intro: '가중치 그래프에서 모든 정점을 최소 비용으로 연결하는 Kruskal 및 Prim 알고리즘(MST), 최단 경로를 구하는 Dijkstra와 Floyd(경유지 복원 포함) 알고리즘, 그리고 DAG의 위상 정렬 전체 C 코드를 학습합니다.',
   sections: [
     {
       id: '11.1',
@@ -135,13 +135,13 @@ void prim(GraphType *g, int s) {
       id: '11.2',
       sectionNum: '11.2',
       title: '최단 경로 (Dijkstra · Floyd)와 위상 정렬 (Topological Sort)',
-      lead: '단일 출발점 최단 경로 Dijkstra(O(n²)), 모든 정점 쌍 최단 경로 Floyd(O(n³)), 그리고 방향 비순환 그래프(DAG)의 위상 정렬 전체 C 코드를 학습합니다.',
+      lead: '단일 출발점 최단 경로 Dijkstra(O(n²)), 모든 정점 쌍 최단 경로 Floyd(O(n³)) 및 경유지 복원 함수, 그리고 방향 비순환 그래프(DAG)의 위상 정렬 전체 C 코드를 학습합니다.',
       subsections: [
         {
           subNum: '11.2.1',
-          title: 'Dijkstra 및 Floyd 최단 경로 C 언어 전체 구현',
+          title: 'Dijkstra 및 Floyd 최단 경로 (경유지 복원 print_path 포함) C 코드',
           paragraphs: [
-            'Dijkstra 알고리즘은 방문하지 않은 정점 중 distance[u]가 최소인 정점 u를 선택해 distance[u] + weight[u][w] < distance[w] 이면 거리를 갱신합니다(단, 음수 가중치 간선이 없어야 함). Floyd 알고리즘은 3중 반복문으로 모든 정점 쌍 (i, j)에 대해 정점 k를 경유하는 경로를 비교합니다.',
+            'Dijkstra 알고리즘은 방문하지 않은 정점 중 distance[u]가 최소인 정점 u를 선택해 distance[u] + weight[u][w] < distance[w] 이면 거리를 갱신합니다(음수 가중치 간선 불가). Floyd 알고리즘은 3중 반복문으로 모든 정점 쌍 (i, j)에 대해 정점 k를 경유하는 경로를 비교하며, 경유지 배열 path[i][j] = k 를 함께 기록하면 실제 최단 경로를 재귀적으로 출력할 수 있습니다.',
           ],
           formula: `// [1] Dijkstra 단일 출발점 최단 경로: O(n²)
 void shortest_path(GraphType *g, int start) {
@@ -165,18 +165,34 @@ void shortest_path(GraphType *g, int start) {
 }
 
 // [2] Floyd 모든 정점 쌍 최단 경로: O(n³) (반드시 k가 가장 바깥 루프!)
-void floyd(GraphType *g) {
-    for (int i = 0; i < g->n; i++)
-        for (int j = 0; j < g->n; j++)
-            A[i][j] = g->weight[i][j];
+int A[MAX_VERTICES][MAX_VERTICES];
+int path[MAX_VERTICES][MAX_VERTICES];
 
+void floyd(GraphType *g) {
+    for (int i = 0; i < g->n; i++) {
+        for (int j = 0; j < g->n; j++) {
+            A[i][j] = g->weight[i][j];
+            path[i][j] = -1;
+        }
+    }
     for (int k = 0; k < g->n; k++) {
         for (int i = 0; i < g->n; i++) {
             for (int j = 0; j < g->n; j++) {
-                if (A[i][k] + A[k][j] < A[i][j])
+                if (A[i][k] + A[k][j] < A[i][j]) {
                     A[i][j] = A[i][k] + A[k][j];
+                    path[i][j] = k;             // 경유 정점 기록
+                }
             }
         }
+    }
+}
+
+// [3] Floyd 최단 경로 경유지 재귀 출력
+void print_path(int start, int end) {
+    if (path[start][end] != -1) {
+        print_path(start, path[start][end]);
+        printf("정점 %d -> ", path[start][end]);
+        print_path(path[start][end], end);
     }
 }`,
         },
@@ -184,7 +200,7 @@ void floyd(GraphType *g) {
           subNum: '11.2.2',
           title: '위상 정렬 (Topological Sort) 진입 차수(in_degree) C 언어 구현',
           paragraphs: [
-            '방향 비순환 그래프(DAG)에서 선행 정점이 후행 정점보다 먼저 나오도록 나열하는 위상 정렬은 진입 차수(in_degree)가 0인 정점을 스택(또는 큐)에 넣고 하나씩 꺼내며 진출 간선을 제거(인접 정점의 in_degree 감소)하는 방식으로 O(n + e)에 수행됩니다.',
+            '방향 비순환 그래프(DAG: AOV 네트워크)에서 선행 정점이 후행 정점보다 먼저 나오도록 나열하는 위상 정렬은 진입 차수(in_degree)가 0인 정점을 스택(또는 큐)에 넣고 하나씩 꺼내며 진출 간선을 제거(인접 정점의 in_degree 감소)하는 방식으로 O(n + e)에 수행됩니다.',
           ],
           formula: `int topo_sort(GraphListType *g) {
     StackType s;

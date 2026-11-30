@@ -7,13 +7,13 @@ export const dsCh06: ChapterPackage = {
   partTitle: '선형 자료구조 (4~7장)',
   num: 'Ch.06',
   title: '연결 리스트 I (단순 연결 리스트)',
-  intro: '동적 메모리 할당을 이용해 노드들을 포인터(link)로 연결하는 단순 연결 리스트의 삽입·삭제 C 언어 전체 코드와 연결 리스트 역순, 다항식 덧셈 응용을 학습합니다.',
+  intro: '동적 메모리 할당을 이용해 노드들을 포인터(link)로 연결하는 단순 연결 리스트의 삽입·삭제 C 언어 전체 코드와 연결 리스트 역순, 다항식 덧셈(poly_add) 전체 구현을 학습합니다.',
   sections: [
     {
       id: '6.1',
       sectionNum: '6.1',
       title: '리스트 ADT와 배열 리스트 vs 단순 연결 리스트',
-      lead: '자기 참조 구조체(ListNode) 정의와 맨 앞 삽입(insert_first), 중간 삽입(insert), 삭제(delete_first, delete) C 언어 전체 코드를 분석합니다.',
+      lead: '자기 참조 구조체(ListNode) 정의와 맨 앞 삽입(insert_first), 중간 삽입(insert), 삭제(delete_first, delete_node) C 언어 전체 코드를 분석합니다.',
       subsections: [
         {
           subNum: '6.1.1',
@@ -103,13 +103,13 @@ ListNode* delete_node(ListNode *head, ListNode *pre) {
       id: '6.2',
       sectionNum: '6.2',
       title: '연결 리스트의 응용: 리스트 역순(reverse)과 다항식 덧셈',
-      lead: '3개의 포인터(p, q, r)를 사용해 추가 메모리 없이 리스트를 역순으로 뒤집는 reverse() 함수와 연결 리스트 다항식 덧셈(poly_add) C 코드를 학습합니다.',
+      lead: '3개의 포인터(p, q, r)를 사용해 추가 메모리 없이 리스트를 역순으로 뒤집는 reverse() 함수와 연결 리스트 다항식 덧셈(poly_add) 전체 C 코드를 학습합니다.',
       subsections: [
         {
           subNum: '6.2.1',
-          title: '단순 연결 리스트 역순 변환(reverse) & 다항식 덧셈 C 코드',
+          title: '단순 연결 리스트 역순 변환(reverse) & 다항식 덧셈(poly_add) C 코드',
           paragraphs: [
-            'reverse() 함수는 순회 포인터 p, 역순으로 만들어질 리스트의 헤드 q, 이미 역순으로 변환된 이전 노드를 가리키는 r 세 개의 포인터를 한 칸씩 전진시키며 링크 방향을 반대로 바꿉니다.',
+            'reverse() 함수는 순회 포인터 p, 역순으로 만들어질 리스트의 헤드 q, 이미 역순으로 변환된 이전 노드를 가리키는 r 세 개의 포인터를 한 칸씩 전진시키며 링크 방향을 반대로 바꿉니다. 다항식 덧셈에서는 헤더 구조체(ListType)에 head와 tail 포인터를 함께 유지하여 O(1)에 새 항을 맨 뒤에 연결(insert_last)합니다.',
           ],
           formula: `// [1] 단순 연결 리스트 역순 변환: O(N) 시간, O(1) 공간
 ListNode* reverse(ListNode *head) {
@@ -125,14 +125,68 @@ ListNode* reverse(ListNode *head) {
     return q;
 }
 
-// [2] 연결 리스트 기반 다항식 노드 구조체
+// [2] 연결 리스트 기반 다항식 덧셈 (poly_add) 전체 구현
 typedef struct PolyNode {
     int coef;
     int expon;
     struct PolyNode *link;
-} PolyNode;`,
+} PolyNode;
+
+typedef struct ListType {
+    int size;
+    PolyNode *head;
+    PolyNode *tail;
+} ListType;
+
+void insert_last(ListType *plist, int coef, int expon) {
+    PolyNode *temp = (PolyNode *)malloc(sizeof(PolyNode));
+    temp->coef = coef;
+    temp->expon = expon;
+    temp->link = NULL;
+    if (plist->tail == NULL) {
+        plist->head = plist->tail = temp;
+    } else {
+        plist->tail->link = temp;
+        plist->tail = temp;
+    }
+    plist->size++;
+}
+
+void poly_add(ListType *plist1, ListType *plist2, ListType *plist3) {
+    PolyNode *a = plist1->head;
+    PolyNode *b = plist2->head;
+    while (a && b) {
+        if (a->expon == b->expon) {
+            int sum = a->coef + b->coef;
+            if (sum != 0) insert_last(plist3, sum, a->expon);
+            a = a->link; b = b->link;
+        } else if (a->expon > b->expon) {
+            insert_last(plist3, a->coef, a->expon);
+            a = a->link;
+        } else {
+            insert_last(plist3, b->coef, b->expon);
+            b = b->link;
+        }
+    }
+    for (; a != NULL; a = a->link) insert_last(plist3, a->coef, a->expon);
+    for (; b != NULL; b = b->link) insert_last(plist3, b->coef, b->expon);
+}`,
         },
       ],
+      LabComponent: DsLinkedListLab,
+      labGuide: {
+        summary: 'reverse() 버튼을 눌러 3개의 포인터(p, q, r)로 연결 리스트의 방향을 역전시키는 동작을 실습합니다.',
+        controls: [
+          { name: 'reverse() 버튼', desc: '추가 배열 없이 포인터 방향만 반전시켜 역순 리스트를 생성합니다.' },
+        ],
+        howTo: [
+          'reverse() 버튼을 클릭해 head가 마지막 노드를 가리키고 링크 방향이 역전되는 과정을 확인하세요.',
+        ],
+        observation: [
+          '다항식 덧셈에서 tail 포인터를 유지하지 않으면 매번 맨 끝까지 순회해야 하므로 O(N²)이 되지만, tail 포인터를 두면 O(N + M) 선형 시간에 완료됩니다.',
+        ],
+        takeaway: '연결 리스트 기반 다항식은 항의 개수에 제한이 없으며 덧셈·삽입 시 배열 원소 이동이 전혀 필요하지 않습니다.',
+      },
       examples: [
         {
           title: '예제 6.2 // 연결 리스트 다항식 덧셈(poly_add) 경우의 수 3가지',

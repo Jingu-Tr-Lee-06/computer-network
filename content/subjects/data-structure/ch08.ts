@@ -9,19 +9,19 @@ export const dsCh08: ChapterPackage = {
   partTitle: '트리와 우선순위 큐 (8~9장)',
   num: 'Ch.08',
   title: '트리 (Tree)',
-  intro: '계층적 비선형 자료구조인 이진 트리의 성질, 4가지 순회(전위·중위·후위·레벨)와 수식 트리 계산, 스레드 이진 트리, 그리고 이진 탐색 트리(BST)의 탐색·삽입·삭제 전체 C 코드를 학습합니다.',
+  intro: '계층적 비선형 자료구조인 이진 트리의 성질, 4가지 순회(전위·중위·후위·레벨), 반복적 중위 순회와 수식 트리·디렉토리 용량 계산, 스레드 이진 트리, 그리고 이진 탐색 트리(BST)의 전체 C 코드를 학습합니다.',
   sections: [
     {
       id: '8.1',
       sectionNum: '8.1',
       title: '트리의 개념과 이진 트리 순회 (전위 · 중위 · 후위 · 레벨)',
-      lead: '이진 트리의 노드/높이/간선 수 공식과 링크 표현법 기반 순회 함수(preorder, inorder, postorder, level_order) 및 수식 트리 계산(evaluate) 전체 C 코드를 분석합니다.',
+      lead: '이진 트리의 노드/높이/간선 수 공식과 순회 함수(preorder, inorder, postorder, level_order), 비순환 중위 순회(inorder_iter), 수식 트리 및 디렉토리 용량 계산 전체 C 코드를 분석합니다.',
       subsections: [
         {
           subNum: '8.1.1',
           title: '이진 트리 성질 및 4가지 순회 C 언어 전체 구현',
           paragraphs: [
-            '높이가 h인 이진 트리는 최소 h개, 최대 2ʰ - 1개의 노드를 가집니다. 또한 모든 공집합이 아닌 이진 트리에서 단말 노드(차수 0)의 개수를 n₀, 차수가 2인 노드의 개수를 n₂라 하면 항상 n₀ = n₂ + 1 관계가 성립합니다.',
+            '높이가 h인 이진 트리는 최소 h개, 최대 2ʰ - 1개의 노드를 가집니다. 또한 모든 공집합이 아닌 이진 트리에서 단말 노드(차수 0)의 개수를 n₀, 차수가 2인 노드의 개수를 n₂라 하면 항상 n₀ = n₂ + 1 관계가 성립합니다. 레벨 순회에서는 노드 포인터(TreeNode *)를 원소로 가지는 큐를 사용합니다.',
           ],
           formula: `typedef struct TreeNode {
     int data;
@@ -55,7 +55,7 @@ void postorder(TreeNode *root) {
     }
 }
 
-// [4] 레벨 순회 (큐 이용)
+// [4] 레벨 순회 (TreeNode* 원소 큐 이용)
 void level_order(TreeNode *ptr) {
     QueueType q;
     init_queue(&q);
@@ -102,6 +102,39 @@ int get_height(TreeNode *node) {
     int h_left = get_height(node->left);
     int h_right = get_height(node->right);
     return 1 + (h_left > h_right ? h_left : h_right);
+}`,
+        },
+        {
+          subNum: '8.1.3',
+          title: '스택을 이용한 반복적 중위 순회(inorder_iter) & 디렉토리 용량 계산 C 코드',
+          paragraphs: [
+            '순환 호출 대신 명시적 스택(TreeNode *stack[])을 사용하면 왼쪽 자식 방향으로 끝까지 Push한 뒤 Pop하여 방문하고 오른쪽 자식으로 이동하는 방식으로 비순환 중위 순회를 구현할 수 있습니다. 또한 후위 순회를 응용하면 하위 디렉토리 용량을 합산하는 calc_dir_size()를 간결하게 작성할 수 있습니다.',
+          ],
+          formula: `// [1] 스택을 이용한 비순환(반복) 중위 순회
+#define SIZE 100
+int top = -1;
+TreeNode *stack[SIZE];
+
+void push_node(TreeNode *p) { if (top < SIZE - 1) stack[++top] = p; }
+TreeNode* pop_node(void)    { return (top >= 0) ? stack[top--] : NULL; }
+
+void inorder_iter(TreeNode *root) {
+    while (1) {
+        for (; root != NULL; root = root->left)
+            push_node(root);
+        root = pop_node();
+        if (!root) break;
+        printf("[%d] ", root->data);
+        root = root->right;
+    }
+}
+
+// [2] 후위 순회 응용: 디렉토리 총 용량 계산
+int calc_dir_size(TreeNode *root) {
+    if (root == NULL) return 0;
+    int left_size = calc_dir_size(root->left);
+    int right_size = calc_dir_size(root->right);
+    return (root->data + left_size + right_size);
 }`,
         },
       ],

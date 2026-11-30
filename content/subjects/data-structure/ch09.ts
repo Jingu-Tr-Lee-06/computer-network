@@ -1,6 +1,6 @@
 import { ChapterPackage } from '@/content/types';
 import DsHeapLab from '@/components/simulations/ds/DsHeapLab';
-import DsHuffmanLab from '@/components/simulations/ds/DsHuffmanLab';
+import DsHeapSortLab from '@/components/simulations/ds/DsHeapSortLab';
 
 export const dsCh09: ChapterPackage = {
   id: 'ds_ch9',
@@ -103,15 +103,16 @@ element delete_max_heap(HeapType *h) {
       id: '9.2',
       sectionNum: '9.2',
       title: '힙 정렬 (Heap Sort)과 허프만 코드 (Huffman Codes)',
-      lead: '최대 힙을 이용한 O(n log₂ n) 힙 정렬(heap_sort) C 코드와 최소 힙을 이용해 가변 길이 접두어 코드를 생성하는 허프만 트리 알고리즘을 학습합니다.',
+      lead: '최대 힙을 이용한 O(n log₂ n) 힙 정렬(heap_sort) C 코드와 최소 힙을 이용해 가변 길이 접두어 코드를 생성하는 허프만 트리 알고리즘 전체 코드를 학습합니다.',
       subsections: [
         {
           subNum: '9.2.1',
-          title: '힙 정렬(heap_sort) C 언어 전체 구현',
+          title: '힙 정렬(heap_sort) & 허프만 코드 트리 생성 C 언어 전체 구현',
           paragraphs: [
-            '정렬해야 할 n개의 요소들을 최대 힙에 모두 삽입한 뒤, 하나씩 delete_max_heap()으로 꺼내 배열의 뒤쪽(n-1 → 0)부터 채우면 오름차순 정렬이 완성됩니다. 시간복잡도는 최선·평균·최악 모두 O(n log₂ n)입니다.',
+            '정렬해야 할 n개의 요소들을 최대 힙에 모두 삽입한 뒤, 하나씩 delete_max_heap()으로 꺼내 배열의 뒤쪽(n-1 → 0)부터 채우면 오름차순 정렬이 완성됩니다. 허프만 코드는 최소 힙에서 빈도수가 가장 작은 두 트리를 꺼내 합친 뒤 다시 최소 힙에 넣는 과정을 n - 1번 반복합니다.',
           ],
-          formula: `void heap_sort(element a[], int n) {
+          formula: `// [1] 힙 정렬 (Heap Sort): O(n log₂ n)
+void heap_sort(element a[], int n) {
     HeapType *h = create();
     init(h);
     for (int i = 0; i < n; i++) {
@@ -121,17 +122,44 @@ element delete_max_heap(HeapType *h) {
         a[i] = delete_max_heap(h);
     }
     free(h);
+}
+
+// [2] 허프만 트리 생성 핵심 루프 (최소 힙 이용)
+void huffman_tree(int freq[], char ch_list[], int n) {
+    TreeNode *node, *x;
+    HeapType *heap = create();
+    element e, e1, e2;
+    init(heap);
+
+    for (int i = 0; i < n; i++) {
+        node = make_tree(NULL, NULL);
+        e.ch = node->ch = ch_list[i];
+        e.key = node->weight = freq[i];
+        e.ptree = node;
+        insert_min_heap(heap, e);
+    }
+    for (int i = 1; i < n; i++) {
+        e1 = delete_min_heap(heap);         // 최소값 2개 추출
+        e2 = delete_min_heap(heap);
+        x = make_tree(e1.ptree, e2.ptree);  // 두 트리 병합
+        e.key = x->weight = e1.key + e2.key;
+        e.ptree = x;
+        insert_min_heap(heap, e);           // 병합된 트리 재삽입
+    }
+    e = delete_min_heap(heap);              // 최종 허프만 트리 루트
+    print_codes(e.ptree, codes, 0);
 }`,
         },
       ],
-      LabComponent: DsHuffmanLab,
+      LabComponent: DsHeapSortLab,
       labGuide: {
-        summary: '빈도수가 가장 작은 두 트리를 최소 힙에서 꺼내 반복 병합하는 허프만 트리 생성 단계와 고정 길이 코드 대비 비트 절약 효과를 확인합니다.',
+        summary: '힙 정렬의 단계별 최대 힙 삭제 배치 과정과 허프만 트리 생성 및 비트 절약 효과를 전환하며 실습합니다.',
         controls: [
-          { name: 'Step 0 ~ Step 4 버튼', desc: '최소 힙에서 최소 빈도 두 노드를 합쳐가는 4단계 병합 과정을 확인합니다.' },
+          { name: '힙 정렬 / 허프만 코드 탭', desc: '두 가지 대표 힙 응용 시뮬레이터를 전환합니다.' },
         ],
         howTo: [
-          'Step 0부터 Step 4까지 순서대로 클릭하며 가장 빈도가 낮은 s(4)와 i(6)가 트리의 가장 깊은 위치(4비트 코드)에 배치되는 과정을 확인하세요.',
+          '힙 정렬 탭에서 Step 0~5를 차례로 눌러 최대 힙 루트가 배열 맨 뒤(a[5] → a[0])부터 채워지며 오름차순 정렬되는 과정을 확인하세요.',
+          '허프만 코드 탭에서 빈도가 낮은 문자가 트리의 깊은 곳(4비트)에 배치되어 전체 비트 수가 줄어드는 결과를 확인하세요.',
         ],
         observation: [
           '허프만 코드는 모든 문자가 단말 노드에만 위치하므로 어떤 문자 코드도 다른 문자 코드의 앞부분(접두어, Prefix)이 되지 않습니다.',

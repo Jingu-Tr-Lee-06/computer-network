@@ -8,7 +8,7 @@ export const dsCh05: ChapterPackage = {
   partTitle: '선형 자료구조 (4~7장)',
   num: 'Ch.05',
   title: '큐 (Queue)',
-  intro: '선입선출(FIFO) 자료구조인 선형 큐의 한계, 이를 해결한 원형 큐(Circular Queue)의 모듈러 연산, 그리고 양방향 입출력이 가능한 덱(Deque)의 전체 C 언어 구현을 학습합니다.',
+  intro: '선입선출(FIFO) 자료구조인 선형 큐의 한계, 이를 해결한 원형 큐(Circular Queue)의 모듈러 연산, 양방향 입출력이 가능한 덱(Deque), 그리고 은행 서비스 큐 시뮬레이션 전체 C 코드를 학습합니다.',
   sections: [
     {
       id: '5.1',
@@ -91,7 +91,7 @@ element dequeue(QueueType *q) {
       id: '5.2',
       sectionNum: '5.2',
       title: '덱 (Deque)과 큐의 응용 (버퍼 · 시뮬레이션)',
-      lead: '전단(front)과 후단(rear) 모두에서 삽입·삭제가 가능한 덱(Double-Ended Queue)의 원형 배열 C 언어 구현 전체 코드를 학습합니다.',
+      lead: '전단(front)과 후단(rear) 모두에서 삽입·삭제가 가능한 덱(Double-Ended Queue)의 원형 배열 C 언어 구현과 은행 서비스 큐 시뮬레이션 전체 코드를 학습합니다.',
       subsections: [
         {
           subNum: '5.2.1',
@@ -115,6 +115,43 @@ element delete_rear(DequeType *q) {
     if (is_empty(q)) { fprintf(stderr, "덱 공백 에러\\n"); exit(1); }
     q->rear = (q->rear - 1 + MAX_QUEUE_SIZE) % MAX_QUEUE_SIZE;
     return q->data[prev];
+}`,
+        },
+        {
+          subNum: '5.2.2',
+          title: '큐의 응용: 은행 서비스 시뮬레이션(waiting_time) C 언어 구현',
+          paragraphs: [
+            '고객의 도착 시각(arrival_time)과 서비스 소요 시간(service_time)을 구조체로 큐에 삽입(enqueue)하고, 창구가 비면 고객을 꺼내(dequeue) 현재 시각(clock)에서 도착 시각을 뺀 대기 시간을 누적합니다.',
+          ],
+          formula: `typedef struct {
+    int id;
+    int arrival_time;
+    int service_time;
+} element;
+
+int main(void) {
+    int minutes = 60;
+    int total_wait = 0, total_customers = 0;
+    int service_time = 0, service_customer;
+    QueueType queue;
+    init_queue(&queue);
+
+    for (int clock = 0; clock < minutes; clock++) {
+        if ((rand() % 10) < 3) {                    // 새 고객 도착 (확률 30%)
+            element customer = { ++total_customers, clock, rand() % 3 + 1 };
+            enqueue(&queue, customer);
+        }
+        if (service_time > 0) {
+            service_time--;                         // 현재 고객 서비스 진행 중
+        } else if (!is_empty(&queue)) {
+            element customer = dequeue(&queue);
+            service_customer = customer.id;
+            service_time = customer.service_time - 1;
+            total_wait += (clock - customer.arrival_time);
+        }
+    }
+    printf("전체 대기 시간 = %d분\\n", total_wait);
+    return 0;
 }`,
         },
       ],
